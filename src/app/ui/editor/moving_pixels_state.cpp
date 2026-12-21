@@ -279,6 +279,9 @@ bool MovingPixelsState::onMouseDown(Editor* editor, MouseMessage* msg)
   ASSERT(m_pixelsMovement);
   ASSERT(editor == m_editor);
 
+#ifdef ENABLE_MODS
+  m_splitClick.reset();
+#endif
   m_delayedMouseMove.onMouseDown(msg);
 
   // Set this editor as the active one and setup the ContextBar for
@@ -309,8 +312,9 @@ bool MovingPixelsState::onMouseDown(Editor* editor, MouseMessage* msg)
     TransformHandles* transfHandles = decorator->getTransformHandles(editor);
 
     // Get the handle covered by the mouse.
+    int warpAnchor = -1;
     HandleType handle =
-      transfHandles->getHandleAtPoint(editor, msg->position(), getTransformation(editor));
+      transfHandles->getHandleAtPoint(editor, msg->position(), getTransformation(editor), &warpAnchor);
 
     if (handle != NoHandle) {
       if (layer_is_locked(editor))
@@ -318,7 +322,12 @@ bool MovingPixelsState::onMouseDown(Editor* editor, MouseMessage* msg)
 
       // Re-catch the image
       gfx::Point pt = editor->screenToEditor(msg->position());
-      m_pixelsMovement->catchImageAgain(gfx::PointF(pt), handle);
+#ifdef ENABLE_MODS
+      if (handle >= FreeTransformNWHandle && handle <= FreeTransformAnchorHandle)
+        m_pixelsMovement->catchImageAgain(editor->screenToEditorF(msg->position()), handle, warpAnchor);
+      else
+#endif
+        m_pixelsMovement->catchImageAgain(gfx::PointF(pt), handle);
 
       editor->captureMouse();
       return true;
@@ -328,7 +337,20 @@ bool MovingPixelsState::onMouseDown(Editor* editor, MouseMessage* msg)
   // Start "moving pixels" loop. Here we check only for left-click as
   // right-click can be used to deselect/subtract selection, so we
   // should drop the selection in this later case.
-  if (editor->isInsideSelection() && msg->left()) {
+  bool inside = editor->isInsideSelection();
+#ifdef ENABLE_MODS
+  const auto& transform = m_pixelsMovement->getTransformation();
+  if (transform.freeTransform() && msg->left() && msg->modifiers() == kKeyNoneModifier) {
+    const auto canvasPoint =
+      editor->screenToEditorF(msg->position()) - gfx::PointF(editor->mainTilePosition());
+    inside = transform.insideWarp(canvasPoint);
+    if (inside && !layer_is_locked(editor)) {
+      m_splitClick = msg->position();
+      m_splitCanvasPoint = canvasPoint;
+    }
+  }
+#endif
+  if (inside && msg->left()) {
     if (layer_is_locked(editor))
       return true;
 
@@ -361,12 +383,34 @@ bool MovingPixelsState::onMouseDown(Editor* editor, MouseMessage* msg)
   return StandbyState::onMouseDown(editor, msg);
 }
 
+#ifdef ENABLE_MODS
+void MovingPixelsState::cancelSplitIfDragged(const gfx::Point& position)
+{
+  if (m_splitClick) {
+    const auto delta = position - *m_splitClick;
+    if (std::abs(delta.x) >= 3 || std::abs(delta.y) >= 3)
+      m_splitClick.reset();
+  }
+}
+#endif
+
 bool MovingPixelsState::onMouseUp(Editor* editor, MouseMessage* msg)
 {
   ASSERT(m_pixelsMovement);
   ASSERT(editor == m_editor);
 
+#ifdef ENABLE_MODS
+  cancelSplitIfDragged(msg->position());
+#endif
   m_delayedMouseMove.onMouseUp(msg);
+#ifdef ENABLE_MODS
+  if (m_splitClick) {
+    m_splitClick.reset();
+    auto candidate = m_pixelsMovement->getTransformation();
+    if (candidate.addWarpSplit(m_splitCanvasPoint))
+      m_pixelsMovement->setTransformation(candidate);
+  }
+#endif
 
   // Drop the image temporarily in this location (where the user releases the mouse)
   m_pixelsMovement->dropImageTemporarily();
@@ -385,6 +429,11 @@ bool MovingPixelsState::onMouseMove(Editor* editor, MouseMessage* msg)
 
   // If there is a button pressed
   if (m_pixelsMovement->isDragging()) {
+#ifdef ENABLE_MODS
+    cancelSplitIfDragged(msg->position());
+    if (m_splitClick)
+      return true; // Click jitter should neither move the image nor add a drag.
+#endif
     if (m_delayedMouseMove.onMouseMove(msg))
       m_renderTimer.start();
     return true;
@@ -400,6 +449,10 @@ void MovingPixelsState::onCommitMouseMove(Editor* editor, const gfx::PointF& spr
 
   if (!m_pixelsMovement->isDragging())
     return;
+#ifdef ENABLE_MODS
+  if (m_splitClick)
+    return;
+#endif
 
   m_pixelsMovement->setFastMode(true);
 
@@ -455,6 +508,19 @@ bool MovingPixelsState::onSetCursor(Editor* editor, const gfx::Point& mouseScree
     return true;
   }
 
+#ifdef ENABLE_MODS
+  const auto transform = getTransformation(editor);
+  if (transform.freeTransform()) {
+    auto decorator = static_cast<Decorator*>(editor->decorator());
+    const auto handle = decorator->getTransformHandles(editor)->getHandleAtPoint(
+      editor, mouseScreenPos, transform);
+    if (handle != NoHandle) {
+      editor->showMouseCursor(kMoveCursor);
+      return true;
+    }
+  }
+#endif
+
   // Use StandbyState implementation
   return StandbyState::onSetCursor(editor, mouseScreenPos);
 }
@@ -465,6 +531,13 @@ bool MovingPixelsState::onKeyDown(Editor* editor, KeyMessage* msg)
   if (!isActiveEditor())
     return false;
   ASSERT(editor == m_editor);
+
+#ifdef ENABLE_MODS
+  if (msg->scancode() == kKeyEsc && getTransformation(editor).freeTransform()) {
+    cancelDrag();
+    return true;
+  }
+#endif
 
   // Reset the locked action just to indicate that we can use the
   // FineControl now (e.g. if we pressed another modifier key).
@@ -592,6 +665,11 @@ void MovingPixelsState::onBeforeCommandExecution(CommandExecutionEvent& ev)
   // If the command is for other editor, we don't drop pixels.
   if (!isActiveEditor())
     return;
+
+#ifdef ENABLE_MODS
+  if (command->id() == CommandId::FreeTransform())
+    return; // Enter the mode without committing an in-progress transformation.
+#endif
 
   if (layer_is_locked(m_editor) &&
       (command->id() == CommandId::Flip() || command->id() == CommandId::Cut() ||

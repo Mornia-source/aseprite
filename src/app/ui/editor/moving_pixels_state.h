@@ -19,6 +19,9 @@
 #include "app/ui/timeline/timeline_observer.h"
 #include "obs/connection.h"
 #include "ui/timer.h"
+#ifdef ENABLE_MODS
+  #include <optional>
+#endif
 
 namespace doc {
 class Layer;
@@ -127,6 +130,12 @@ private:
   // fine control with the Ctrl key when we copy the selection until
   // the user release and press again the Ctrl key.
   KeyAction m_lockedKeyAction = KeyAction::None;
+
+#ifdef ENABLE_MODS
+  std::optional<gfx::Point> m_splitClick;
+  gfx::PointF m_splitCanvasPoint;
+  void cancelSplitIfDragged(const gfx::Point& position);
+#endif
 
   ui::Timer m_renderTimer;
 

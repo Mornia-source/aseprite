@@ -15,6 +15,7 @@
 #include "app/ui/editor/editor.h"
 #include "app/ui/skin/skin_theme.h"
 #include "base/pi.h"
+#include "gfx/color.h"
 #include "os/surface.h"
 
 #include <algorithm>
@@ -56,7 +57,8 @@ static struct HandlesInfo {
 
 HandleType TransformHandles::getHandleAtPoint(Editor* editor,
                                               const gfx::Point& pt,
-                                              const Transformation& transform)
+                                              const Transformation& transform,
+                                              int* warpAnchor)
 {
   auto theme = SkinTheme::get(editor);
   os::Surface* gfx = theme->parts.transformationHandle()->bitmap(0);
@@ -67,6 +69,28 @@ HandleType TransformHandles::getHandleAtPoint(Editor* editor,
   std::vector<gfx::Point> screenPoints;
   getScreenPoints(editor, corners, screenPoints);
 
+#ifdef ENABLE_MODS
+  if (transform.freeTransform()) {
+    // Pick the closest anchor when handles overlap at low zoom.
+    const auto grid = transform.warpGrid();
+    const gfx::PointF tile(editor->mainTilePosition());
+    HandleType result = NoHandle;
+    int best = (gfx->width() + 1) * (gfx->width() + 1);
+    for (int i = 0; i < int(grid.anchors.size()); ++i) {
+      const auto delta = pt - gfx::Point(editor->editorToScreenF(grid.canvas[grid.anchors[i]] + tile));
+      if (std::abs(delta.x) > gfx->width() || std::abs(delta.y) > gfx->width())
+        continue;
+      const int dist = delta.x * delta.x + delta.y * delta.y;
+      if (dist < best) {
+        best = dist;
+        if (warpAnchor)
+          *warpAnchor = i;
+        result = (i < 4 ? HandleType(FreeTransformNWHandle + i) : FreeTransformAnchorHandle);
+      }
+    }
+    return result;
+  }
+#endif
   int handle_rs[2] = { gfx->width() * 2, gfx->width() * 3 };
   for (int i = 0; i < 2; ++i) {
     int handle_r = handle_rs[i];
@@ -99,6 +123,32 @@ void TransformHandles::drawHandles(Editor* editor, ui::Graphics* g, const Transf
   getScreenPoints(editor, corners, screenPoints);
 
   const gfx::Point origin = editor->bounds().origin();
+
+#ifdef ENABLE_MODS
+  if (transform.freeTransform()) {
+    auto part = SkinTheme::get(editor)->parts.transformationHandle()->bitmap(0);
+    const auto color = gfx::rgba(65, 153, 242);
+    const auto grid = transform.warpGrid();
+    const gfx::PointF tile(editor->mainTilePosition());
+    screenPoints.clear();
+    for (const auto& p : grid.canvas)
+      screenPoints.emplace_back(editor->editorToScreenF(p + tile) - origin);
+    for (int y = 0; y < grid.height(); ++y) {
+      for (int x = 0; x < grid.width(); ++x) {
+        const auto& p = screenPoints[grid.index(x, y)];
+        if (x + 1 < grid.width())
+          g->drawLine(color, p, screenPoints[grid.index(x + 1, y)]);
+        if (y + 1 < grid.height())
+          g->drawLine(color, p, screenPoints[grid.index(x, y + 1)]);
+      }
+    }
+    for (const int index : grid.anchors) {
+      const auto& pt = screenPoints[index];
+      g->drawRgbaSurface(part, pt.x - part->width() / 2, pt.y - part->height() / 2);
+    }
+    return;
+  }
+#endif
 
 #if 0 // Uncomment this if you want to see the bounds in red (only for debugging purposes)
   {   // Bounds
@@ -182,6 +232,22 @@ void TransformHandles::invalidateHandles(Editor* editor, const Transformation& t
 
   std::vector<gfx::Point> screenPoints;
   getScreenPoints(editor, corners, screenPoints);
+
+#ifdef ENABLE_MODS
+  if (transform.freeTransform()) {
+    auto part = theme->parts.transformationHandle()->bitmap(0);
+    const auto grid = transform.warpGrid();
+    const gfx::PointF tile(editor->mainTilePosition());
+    gfx::Rect outline;
+    for (const auto& node : grid.canvas) {
+      const gfx::Point p(editor->editorToScreenF(node + tile));
+      outline |= gfx::Rect(p.x - part->width() / 2, p.y - part->height() / 2,
+                           part->width(), part->height());
+    }
+    editor->invalidateRect(outline);
+    return;
+  }
+#endif
 
   // Invalidate each corner handle.
   for (size_t c = 0; c < HANDLES; ++c) {

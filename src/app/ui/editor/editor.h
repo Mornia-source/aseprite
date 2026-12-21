@@ -249,6 +249,9 @@ public:
                   const Tileset* srcTileset = nullptr);
 
   void startSelectionTransformation(const gfx::Point& move, double angle);
+#ifdef ENABLE_MODS
+  void enableFreeTransform();
+#endif
   void startFlipTransformation(doc::algorithm::FlipType flipType);
   void updateTransformation(const Transformation& transform);
 

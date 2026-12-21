@@ -30,7 +30,8 @@ public:
   // has applied the given transformation to the selection.
   HandleType getHandleAtPoint(Editor* editor,
                               const gfx::Point& pt,
-                              const Transformation& transform);
+                              const Transformation& transform,
+                              int* warpAnchor = nullptr);
 
   void drawHandles(Editor* editor, ui::Graphics* g, const Transformation& transform);
   void invalidateHandles(Editor* editor, const Transformation& transform);

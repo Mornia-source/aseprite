@@ -156,6 +156,9 @@ FOR_EACH_COMMAND(ShowPaletteBars)
 FOR_EACH_COMMAND(FileAssociation)
 FOR_EACH_COMMAND(LayersToFrames)
 FOR_EACH_COMMAND(SelectIsolatedPixels)
+#ifdef ENABLE_MODS
+FOR_EACH_COMMAND(FreeTransform)
+#endif
 FOR_EACH_COMMAND(ShowLayerEdges)
 FOR_EACH_COMMAND(ShowMenu)
 FOR_EACH_COMMAND(ShowOnionSkin)

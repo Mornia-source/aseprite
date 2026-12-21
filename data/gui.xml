@@ -137,6 +137,7 @@
       <!-- Select -->
       <key command="MaskAll" shortcut="Ctrl+A" mac="Cmd+A" />
       <key command="MaskContent" shortcut="Ctrl+T" mac="Cmd+T" />
+      <key command="FreeTransform" shortcut="Ctrl+Alt+T" mac="Cmd+Alt+T" />
       <key command="DeselectMask" shortcut="Ctrl+D" mac="Cmd+D" />
       <key command="ReselectMask" shortcut="Ctrl+Shift+D" mac="Cmd+Shift+D" />
       <key command="InvertMask" shortcut="Ctrl+Shift+I" mac="Cmd+Shift+I" />
@@ -785,6 +786,7 @@
           <param name="orientation" value="vertical" />
         </item>
         <item command="MaskContent" text="@.edit_transform" />
+        <item command="FreeTransform" text="@.edit_free_transform" />
         <menu text="@.edit_shift" group="edit_transform">
           <item command="MoveMask" text="@.edit_shift_left">
             <param name="target" value="content" />

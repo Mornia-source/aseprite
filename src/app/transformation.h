@@ -12,6 +12,10 @@
 #include "gfx/point.h"
 #include "gfx/rect.h"
 #include <vector>
+#ifdef ENABLE_MODS
+  #include "app/mods/ui/warp_mesh.h"
+  #include <array>
+#endif
 
 #define CORNER_THICK_FOR_TILEMAP_MODE 0.001f
 #define CORNER_THICK_FOR_PIXELS_MODE  1.0f
@@ -85,6 +89,17 @@ public:
   // Applies the transformation (rotation with angle/pivot) to the
   // current bounds (m_bounds).
   Corners transformedCorners() const;
+#ifdef ENABLE_MODS
+  bool freeTransform() const { return m_freeTransform; }
+  void enableFreeTransform() { m_freeTransform = true; }
+  bool hasCornerOffsets() const;
+  bool moveCorner(int corner, const gfx::PointF& canvasDelta);
+  bool moveWarpAnchor(int anchor, const gfx::PointF& canvasDelta);
+  bool addWarpSplit(const gfx::PointF& canvasPoint);
+  bool insideWarp(const gfx::PointF& canvasPoint) const;
+  bool warped() const { return m_warpMesh.deformed(); }
+  mods::WarpGrid warpGrid(const gfx::PointF& origin = {}) const;
+#endif
 
   // Changes the pivot to another location, adjusting the bounds to
   // keep the current rotated-corners in the same location.
@@ -104,6 +119,12 @@ private:
   float m_angle = 0.0;
   float m_skew = 0.0;
   float m_cornerThick = CORNER_THICK_FOR_PIXELS_MODE;
+#ifdef ENABLE_MODS
+  // Offsets in the unrotated coordinate system, relative to the rectangle.
+  std::array<gfx::PointF, 4> m_cornerOffsets{};
+  bool m_freeTransform = false;
+  mods::WarpMesh m_warpMesh;
+#endif
 };
 
 } // namespace app

@@ -10,6 +10,9 @@
 #endif
 
 #include "app/ui/editor/pixels_movement.h"
+#ifdef ENABLE_MODS
+  #include "app/mods/ui/free_transform.h"
+#endif
 
 #include "app/app.h"
 #include "app/cmd/add_tile.h"
@@ -269,6 +272,9 @@ void PixelsMovement::setTransformationBase(const Transformation& t)
   // transformed corners. These corners will be used to know what to
   // update in the editor's canvas.
   auto oldCorners = m_currentData.transformedCorners();
+#ifdef ENABLE_MODS
+  const auto oldWarpBounds = m_currentData.warped() ? m_currentData.transformedBounds() : gfx::RectF();
+#endif
   m_currentData = t;
   auto newCorners = m_currentData.transformedCorners();
 
@@ -283,6 +289,12 @@ void PixelsMovement::setTransformationBase(const Transformation& t)
     fullBounds |= gfx::Rect((int)oldCorners[i].x, (int)oldCorners[i].y, 1, 1);
     fullBounds |= gfx::Rect((int)newCorners[i].x, (int)newCorners[i].y, 1, 1);
   }
+
+#ifdef ENABLE_MODS
+  fullBounds |= gfx::Rect(oldWarpBounds);
+  if (m_currentData.warped())
+    fullBounds |= gfx::Rect(m_currentData.transformedBounds());
+#endif
 
   if (m_tiledModeHelper && m_tiledModeHelper->hasModeFlag(TiledMode::X_AXIS)) {
     fullBounds.enlargeXW(m_document->sprite()->width());
@@ -362,8 +374,11 @@ void PixelsMovement::catchImage(const gfx::PointF& pos, HandleType handle)
   m_handle = handle;
 }
 
-void PixelsMovement::catchImageAgain(const gfx::PointF& pos, HandleType handle)
+void PixelsMovement::catchImageAgain(const gfx::PointF& pos, HandleType handle, int warpAnchor)
 {
+#ifdef ENABLE_MODS
+  m_warpAnchor = warpAnchor;
+#endif
   // Create a new Transaction to move the pixels to other position
   m_initialData = m_currentData;
   m_isDragging = true;
@@ -382,6 +397,21 @@ void PixelsMovement::moveImage(const gfx::PointF& pos, MoveModifier moveModifier
   const bool tilesModeOn = (m_site.tilemapMode() == TilemapMode::Tiles);
 
   auto newTransformation = m_currentData;
+
+#ifdef ENABLE_MODS
+  if (m_handle == FreeTransformAnchorHandle) {
+    auto candidate = m_initialData;
+    if (candidate.moveWarpAnchor(m_warpAnchor, pos - m_catchPos))
+      setTransformationBase(candidate);
+    return;
+  }
+  if (m_handle >= FreeTransformNWHandle && m_handle <= FreeTransformSWHandle) {
+    auto candidate = m_initialData;
+    if (candidate.moveCorner(m_handle - FreeTransformNWHandle, pos - m_catchPos))
+      setTransformationBase(candidate);
+    return;
+  }
+#endif
 
   switch (m_handle) {
     case MovePixelsHandle: {
@@ -1196,7 +1226,7 @@ void PixelsMovement::drawImage(const Transformation& transformation,
   ASSERT(dst);
 
   auto corners = transformation.transformedCorners();
-  gfx::Rect bounds = corners.bounds(transformation.cornerThick());
+  gfx::Rect bounds = transformation.transformedBounds();
   const gfx::Rect cornerBounds = bounds;
 
   if (m_tiledModeHelper && m_tiledModeHelper->hasModeFlag(TiledMode::X_AXIS)) {
@@ -1255,7 +1285,7 @@ void PixelsMovement::drawImage(const Transformation& transformation,
 void PixelsMovement::drawMask(doc::Mask* mask, bool shrink)
 {
   auto corners = m_currentData.transformedCorners();
-  gfx::Rect bounds = corners.bounds(m_currentData.cornerThick());
+  gfx::Rect bounds = m_currentData.transformedBounds();
 
   if (bounds.isEmpty()) {
     mask->clear();
@@ -1283,6 +1313,19 @@ void PixelsMovement::drawParallelogram(const Transformation& transformation,
                                        const Transformation::Corners& corners,
                                        const gfx::PointF& leftTop)
 {
+#ifdef ENABLE_MODS
+  if (transformation.warped()) {
+    mods::draw_free_transform_mesh(dst, src, mask ? mask->bitmap() : nullptr,
+                                   transformation.warpGrid(leftTop));
+    return;
+  }
+  if (transformation.hasCornerOffsets()) {
+    mods::draw_free_transform(dst, src, mask ? mask->bitmap() : nullptr,
+                              { corners[0] - leftTop, corners[1] - leftTop,
+                                corners[2] - leftTop, corners[3] - leftTop });
+    return;
+  }
+#endif
   tools::RotationAlgorithm rotAlgo = Preferences::instance().selection.rotationAlgorithm();
 
   // When the scale isn't modified and we have no rotation or a

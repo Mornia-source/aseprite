@@ -2522,7 +2522,12 @@ void ContextBar::updateForMovingPixels(const Transformation& t)
   m_dropPixels->deselectItems();
   m_dropPixels->setVisible(true);
   m_selectionMode->setVisible(false);
+#ifdef ENABLE_MODS
+  // The affine fields cannot describe a four-corner warp.
+  m_transformation->setVisible(!t.freeTransform());
+#else
   m_transformation->setVisible(true);
+#endif
   m_transformation->update(t);
   layout();
 }

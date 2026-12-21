@@ -3044,6 +3044,20 @@ void Editor::startSelectionTransformation(const gfx::Point& move, double angle)
   }
 }
 
+#ifdef ENABLE_MODS
+void Editor::enableFreeTransform()
+{
+  if (auto moving = dynamic_cast<MovingPixelsState*>(m_state.get())) {
+    auto transform = moving->getTransformation(this);
+    if (!transform.freeTransform()) {
+      transform.enableFreeTransform();
+      moving->updateTransformation(transform);
+      invalidate();
+    }
+  }
+}
+#endif
+
 void Editor::startFlipTransformation(doc::algorithm::FlipType flipType)
 {
   if (auto movingPixels = dynamic_cast<MovingPixelsState*>(m_state.get()))

@@ -54,6 +54,8 @@
 | S23 | [data/gui.xml](../data/gui.xml) | 帮助菜单只保留「关于」，见 §26 | 中 | ✅ |
 | S24 | [about.xml](../data/widgets/about.xml) + en.ini + zh_Hans.ini | 「关于」增加本构建的说明与声明，见 §26 | 中 | ✅ |
 | S25 | [CMakeLists.txt](../CMakeLists.txt) + [src/app/CMakeLists.txt](../src/app/CMakeLists.txt) + [src/app/app.cpp](../src/app/app.cpp) | `MODS_TITLE_SUFFIX`：标题栏后缀，见 §26.3 | 低 | ✅ |
+| S39 | [src/app/CMakeLists.txt](../src/app/CMakeLists.txt) + [transformation.h](../src/app/transformation.h) + [transformation.cpp](../src/app/transformation.cpp) | 自由变换网格、透视与采样边界，见 §40.1 | 低 | ✅ |
+| S40 | [src/app/ui/editor/](../src/app/ui/editor/) | 自由变换分割的单击/拖动、手柄及预览接入，见 §40.1 | 中 | ✅ |
 
 ### 我们自己的文件（无冲突风险，续）
 
@@ -1735,3 +1737,48 @@ Windows 不允许替换**正在运行**的可执行文件，所以换文件必�
   不是旋转的矩形（官方的对角对称有同样的限制）
 - 螺旋的缩放系数固定为 0.85，没有开放为选项
 - 设置在程序正常退出时写盘，被强杀会丢（和色条一样）
+
+---
+
+## 40. 自由变换（四角透视）
+
+- 在可编辑的普通像素图层建立选区后，用「编辑 → 自由变换」或 `Ctrl+Alt+T`（macOS：`Cmd+Option+T`）进入。
+- 拖动任意角可独立调整透视，拖动选区内的像素可平移；Enter 应用，Esc 取消。原来的 `Ctrl+T` 和普通选区缩放、旋转、斜切保留。
+- 用同一投影反向采样像素与选区蒙版，最近邻保留原色；只接受非退化的凸四边形。普通像素图层支持 RGB、灰度、索引色，不对瓦片索引做透视变换。
+- 参考附件仅含程序与资源，未使用其中的二进制代码或资源。本实现复用现有浮动选区、预览、提交和撤销路径。
+
+| Id | 文件 | 内容 |
+|---|---|---|
+| S36 | `src/app/CMakeLists.txt`、`commands_list.h`、`data/gui.xml`、`data/strings/{en,zh_Hans}.ini` | 注册命令、菜单、快捷键和中英文标签 |
+| S37 | `src/app/transformation.h/.cpp` | 在原仿射变换上保存局部角点偏移，验证输入 |
+| S38 | `src/app/ui/editor/{editor.h,editor.cpp,handle_type.h,moving_pixels_state.cpp,pixels_movement.cpp,transform_handles.cpp}`、`src/app/ui/context_bar.cpp` | 接入选区状态、四角命中和绘制、预览与蒙版重采样；隐藏不适用的仿射数值框 |
+
+实现位于 `src/app/mods/commands/cmd_free_transform.cpp`、`src/app/mods/ui/free_transform.*`。
+
+### 40.1 横纵分割与边缘锚点
+
+自由变换时，在框内单击会沿该位置建立一横一纵两条分割线；两条线的四个端点均可拖动。框内按住拖动仍是整体平移。重复点击可继续细分；已有分割线附近只补充缺少的方向。每个方向最多 16 条分割线。
+
+网格采用原透视变换内的分段双线性变形。内部交点由四边的锚点插值生成；新增分割线通过插值继承已有变形，不重新变换像素。预览、选区遮罩和提交共享同一采样路径，拒绝折叠、交叉和过大的目标范围。
+
+| Id | 文件 | 内容 |
+|---|---|---|
+| S39 | `src/app/CMakeLists.txt`、`src/app/transformation.h/.cpp` | 接入网格模型、透视投影和扩展边界 |
+| S40 | `src/app/ui/editor/{handle_type,transform_handles,moving_pixels_state,pixels_movement}.*` | 区分单击/平移，显示和拖动边缘锚点，接入像素与遮罩渲染 |
+
+模型在 `src/app/mods/ui/warp_mesh.*`，像素采样在 `src/app/mods/ui/free_transform.*`，测试在 `src/app/warp_mesh_tests.cpp`。
+
+## 41. 通过 Steam 启动魔改版（计时照常）
+
+Steam 只看它启动的那个进程（及子进程）活着多久来计时。做法：把 Steam 目录里的
+`Aseprite.exe` 换成一个小启动器 `AsepriteSteamLauncher.exe`（`tools/steam_launcher/`，
+纯 C，静态链接，无窗口）。它读同目录 `aseprite-mods.txt` 第一行的路径，启动魔改版并
+`WaitForSingleObject` 等它退出，参数原样转发，退出码原样返回。
+
+- 没有改任何官方源码文件，无 seam。
+- `install-steam-launcher.cmd [Steam 的 Aseprite 目录]` 备份原 exe 为 `Aseprite.exe.orig`
+  （已有备份不覆盖），复制启动器并写 `aseprite-mods.txt`；`/undo` 还原。
+- `package.cmd` 会编译启动器并和安装脚本一起放进 zip（`tools/steam_launcher/build.cmd`）。
+- 限制：Steam 更新 / 验证文件会把官方 exe 还原，重新运行安装脚本即可。魔改版本身放在
+  Steam 目录之外，所以不会被覆盖，也不会和自带的自动更新冲突。
+- 验证：启动器 → `aseprite.exe --version`，退出码 0 且等待子进程结束。

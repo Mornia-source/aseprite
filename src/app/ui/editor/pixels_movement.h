@@ -91,7 +91,7 @@ public:
   void cutMask();
   void copyMask();
   void catchImage(const gfx::PointF& pos, HandleType handle);
-  void catchImageAgain(const gfx::PointF& pos, HandleType handle);
+  void catchImageAgain(const gfx::PointF& pos, HandleType handle, int warpAnchor = -1);
 
   // Moves the image to the new position (relative to the start
   // position given in the ctor).
@@ -187,6 +187,9 @@ private:
   bool m_isDragging;
   bool m_adjustPivot;
   HandleType m_handle;
+#ifdef ENABLE_MODS
+  int m_warpAnchor = -1;
+#endif
   doc::ImageRef m_originalImage;
   gfx::PointF m_catchPos;
   Transformation m_initialData;

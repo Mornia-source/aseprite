@@ -40,6 +40,14 @@ enum HandleType {
   SkewSHandle,
   // Handle used to move the pivot
   PivotHandle,
+#ifdef ENABLE_MODS
+  // Order matches Transformation::Corners.
+  FreeTransformNWHandle,
+  FreeTransformNEHandle,
+  FreeTransformSEHandle,
+  FreeTransformSWHandle,
+  FreeTransformAnchorHandle,
+#endif
 };
 
 } // namespace app
