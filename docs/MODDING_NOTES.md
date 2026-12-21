@@ -1782,3 +1782,9 @@ Steam 只看它启动的那个进程（及子进程）活着多久来计时。�
 - 限制：Steam 更新 / 验证文件会把官方 exe 还原，重新运行安装脚本即可。魔改版本身放在
   Steam 目录之外，所以不会被覆盖，也不会和自带的自动更新冲突。
 - 验证：启动器 → `aseprite.exe --version`，退出码 0 且等待子进程结束。
+- 路径提示：`aseprite-mods.txt` 缺失、路径不存在或指向启动器自身时，启动器弹出说明并打开
+  文件选择框让用户重新选魔改版 `aseprite.exe`，选好后写回（Steam 目录不可写则写到
+  `%LOCALAPPDATA%\AsepriteModsLauncher\`，读取时两处都找）。因此不运行安装脚本，手动把
+  启动器改名成 `Aseprite.exe` 放进 Steam 目录也能用，首次启动会引导选择。
+- 为什么不用 Steam「启动选项」：Windows 下启动选项只是追加给 `Aseprite.exe` 的参数，
+  启动的仍是官方 exe，无法让它去跑脚本；所以必须替换 exe 本身。

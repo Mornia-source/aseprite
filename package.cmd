@@ -155,6 +155,8 @@ rem ============================================================================
 >>"%~1" echo * Steam: run install-steam-launcher.cmd once ^(pass the Steam Aseprite
 >>"%~1" echo   folder if it is not in the default place^). Steam's Play button then
 >>"%~1" echo   starts this build and still counts play time. "/undo" reverts it.
+>>"%~1" echo   If the saved location is missing or moved, it asks you to pick
+>>"%~1" echo   aseprite.exe again.
 >>"%~1" echo * Update checks and in-app updating go to our own server, not to
 >>"%~1" echo   aseprite.org. A download is installed only if it matches the
 >>"%~1" echo   checksum the server published.
