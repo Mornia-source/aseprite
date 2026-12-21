@@ -60,6 +60,15 @@ if exist "%BIN%\icudtl.dat" copy /y "%BIN%\icudtl.dat" "!STAGE!\" >nul
 rem File Explorer thumbnails; Help > File Association registers it.
 if exist "%BIN%\aseprite-thumbnailer.dll" copy /y "%BIN%\aseprite-thumbnailer.dll" "!STAGE!\" >nul
 
+rem Steam launcher stub + its installer (docs/MODDING_NOTES.md 41).
+call "%REPO%\tools\steam_launcher\build.cmd"
+if errorlevel 1 (
+    echo [pkg] ERROR: building the Steam launcher failed.
+    exit /b 1
+)
+copy /y "%REPO%\tools\steam_launcher\AsepriteSteamLauncher.exe" "!STAGE!\" >nul
+copy /y "%REPO%\tools\steam_launcher\install-steam-launcher.cmd" "!STAGE!\" >nul
+
 robocopy "%BIN%\data" "!STAGE!\data" /e /njh /njs /ndl /nc /ns /np /xd "strings.git" >nul
 if errorlevel 8 (
     echo [pkg] ERROR: copying data\ failed.
@@ -143,6 +152,9 @@ rem ============================================================================
 >>"%~1" echo * Help ^> File Association: open .ase/.aseprite with this copy and
 >>"%~1" echo   show their canvas as File Explorer thumbnails. Per user, no admin
 >>"%~1" echo   rights; run it again after moving this folder.
+>>"%~1" echo * Steam: run install-steam-launcher.cmd once ^(pass the Steam Aseprite
+>>"%~1" echo   folder if it is not in the default place^). Steam's Play button then
+>>"%~1" echo   starts this build and still counts play time. "/undo" reverts it.
 >>"%~1" echo * Update checks and in-app updating go to our own server, not to
 >>"%~1" echo   aseprite.org. A download is installed only if it matches the
 >>"%~1" echo   checksum the server published.
