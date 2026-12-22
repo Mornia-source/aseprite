@@ -202,6 +202,8 @@ if(ENABLE_MODS)
     mods/ui/plugin_panel.cpp
     mods/ui/symmetry_bar.cpp
     mods/ui/conlang_font.cpp)
+  target_sources(app-lib PRIVATE mods/steam/steam_relaunch.cpp)
+
   # The updater half of the mods module only exists when the official updater
   # is built at all -- it hangs off its "new version" notification.
   if(ENABLE_UPDATER)

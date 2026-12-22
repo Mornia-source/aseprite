@@ -152,11 +152,13 @@ rem ============================================================================
 >>"%~1" echo * Help ^> File Association: open .ase/.aseprite with this copy and
 >>"%~1" echo   show their canvas as File Explorer thumbnails. Per user, no admin
 >>"%~1" echo   rights; run it again after moving this folder.
->>"%~1" echo * Steam: run install-steam-launcher.cmd once ^(pass the Steam Aseprite
->>"%~1" echo   folder if it is not in the default place^). Steam's Play button then
->>"%~1" echo   starts this build and still counts play time. "/undo" reverts it.
->>"%~1" echo   If the saved location is missing or moved, it asks you to pick
->>"%~1" echo   aseprite.exe again.
+>>"%~1" echo * Steam: if the Steam copy of Aseprite is installed, every start of this
+>>"%~1" echo   build swaps Steam's Aseprite.exe for a small launcher ^(the official
+>>"%~1" echo   one is kept as Aseprite.exe.orig^) and starts itself through Steam, so
+>>"%~1" echo   Steam counts the play time. Opening a file does the same. To turn it
+>>"%~1" echo   off, create an empty file named no-steam.txt next to aseprite.exe and
+>>"%~1" echo   run install-steam-launcher.cmd /undo. If the saved location is lost,
+>>"%~1" echo   the launcher asks you to pick aseprite.exe again.
 >>"%~1" echo * Update checks and in-app updating go to our own server, not to
 >>"%~1" echo   aseprite.org. A download is installed only if it matches the
 >>"%~1" echo   checksum the server published.

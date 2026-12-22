@@ -1788,3 +1788,27 @@ Steam 只看它启动的那个进程（及子进程）活着多久来计时。�
   启动器改名成 `Aseprite.exe` 放进 Steam 目录也能用，首次启动会引导选择。
 - 为什么不用 Steam「启动选项」：Windows 下启动选项只是追加给 `Aseprite.exe` 的参数，
   启动的仍是官方 exe，无法让它去跑脚本；所以必须替换 exe 本身。
+
+## 42. 每次启动自动接管 Steam 版（S40）
+
+`src/app/mods/steam/steam_relaunch.{h,cpp}`，在 `src/main/main.cpp` 解析完参数后、创建 `App` 之前调用
+（seam **S40**，`#ifdef ENABLE_MODS`，仅 GUI 模式）。流程：
+
+1. 以下任一成立就什么都不做、正常运行：环境变量 `ASEPRITE_MODS_STEAM`（启动器给子进程设置，
+   防止循环）或 `ASEPRITE_MODS_NO_STEAM`；exe 旁没有 `AsepriteSteamLauncher.exe`（开发构建天然
+   不触发）；exe 旁有空文件 `no-steam.txt`。
+2. 读注册表 `HKCU\Software\Valve\Steam` 的 `SteamPath` / `SteamExe`；在 Steam 目录和
+   `libraryfolders.vdf` 里的各个库里找 `appmanifest_431730.acf`（Aseprite 的 AppID），取
+   `installdir`，确认有 `Aseprite.exe`。找不到就正常运行。
+3. 把 Steam 的 `Aseprite.exe` 换成启动器（官方 exe 只备份一次为 `Aseprite.exe.orig`，靠启动器内嵌
+   的 `AsepriteModsLauncher-stub` 字符串区分官方 exe 和旧版启动器），并把本 exe 的路径写进
+   `aseprite-mods.txt`（每次对比、不同才重写，所以文件夹挪了也会自愈；Steam 更新/验证文件还原
+   官方 exe 后下次启动也会自动重新替换）。任一步写失败（无权限、文件被占用）→ 正常运行。
+4. 执行 `steam.exe -applaunch 431730 <原命令行参数>` 然后立刻退出；Steam 启动启动器，启动器带着
+   `ASEPRITE_MODS_STEAM=1` 启动魔改版并等它退出。双击文件打开同样走这条路，文件路径作为参数传递。
+   Steam 没在运行会先被拉起，第一次会慢几秒。
+
+代价/限制：每次启动多一次 Steam 往返；没有 Steam 版（本机验证环境即如此）完全不受影响。
+未在装有 Steam 版的机器上端到端验证；解析和替换逻辑按上述步骤实现，`install-steam-launcher.cmd`
+仍可手动使用。
+

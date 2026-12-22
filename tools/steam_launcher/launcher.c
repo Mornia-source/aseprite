@@ -17,6 +17,10 @@
 
 #define PATHMAX (MAX_PATH * 2)
 
+/* Found by the modded Aseprite (src/app/mods/steam/steam_relaunch.cpp) to tell
+ * this stub from the official exe. volatile keeps the linker from dropping it. */
+static volatile const char kMarker[] = "AsepriteModsLauncher-stub";
+
 static void fail(const wchar_t* msg)
 {
   MessageBoxW(NULL, msg, L"Aseprite (mods) launcher", MB_OK | MB_ICONERROR);
@@ -116,6 +120,7 @@ int WINAPI wWinMain(HINSTANCE h, HINSTANCE hp, LPWSTR cmd, int show)
   wchar_t self[MAX_PATH], cfg[MAX_PATH], cfg2[PATHMAX], target[PATHMAX], dir[PATHMAX];
   (void)h; (void)hp; (void)cmd; (void)show;
 
+  (void)kMarker[0];
   DWORD n = GetModuleFileNameW(NULL, self, MAX_PATH);
   if (n == 0 || n >= MAX_PATH) { fail(L"Cannot find my own path."); return 1; }
 
@@ -170,6 +175,9 @@ int WINAPI wWinMain(HINSTANCE h, HINSTANCE hp, LPWSTR cmd, int show)
   wcscat_s(line, len, target);
   wcscat_s(line, len, L"\" ");
   wcscat_s(line, len, args);
+
+  /* tells the modded Aseprite it was started through Steam: do not hand over again */
+  SetEnvironmentVariableW(L"ASEPRITE_MODS_STEAM", L"1");
 
   STARTUPINFOW si;
   ZeroMemory(&si, sizeof(si));

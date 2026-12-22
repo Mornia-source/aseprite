@@ -12,6 +12,9 @@
 #include "app/app.h"
 #include "app/cli/app_options.h"
 #include "app/console.h"
+#ifdef ENABLE_MODS // MODS: S40
+  #include "app/mods/steam/steam_relaunch.h"
+#endif
 #include "app/resource_finder.h"
 #include "app/send_crash.h"
 #include "base/exception.h"
@@ -116,6 +119,10 @@ int app_main(int argc, char* argv[])
     MemLeak memleak;
     base::SystemConsole systemConsole;
     app::AppOptions options(argc, const_cast<const char**>(argv));
+#ifdef ENABLE_MODS // MODS: S40, run through Steam so it counts play time
+    if (options.startUI() && !options.previewCLI() && app::mods::steam_relaunch_if_needed())
+      return 0;
+#endif
     os::SystemRef system = os::System::make();
     app::App app;
 
