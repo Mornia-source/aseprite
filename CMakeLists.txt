@@ -1,8 +1,8 @@
 # Aseprite
-# Copyright (C) 2018-2025  Igara Studio S.A.
+# Copyright (C) 2018-present  Igara Studio S.A.
 # Copyright (C) 2001-2018  David Capello
 
-cmake_minimum_required(VERSION 3.20)
+cmake_minimum_required(VERSION 3.25)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -15,9 +15,6 @@ if(NOT CMAKE_BUILD_TYPE)
         None Debug Release RelWithDebInfo Profile."
       FORCE)
 endif()
-
-set(CMAKE_USER_MAKE_RULES_OVERRIDE ${CMAKE_CURRENT_SOURCE_DIR}/laf/cmake/c_flag_overrides.cmake)
-set(CMAKE_USER_MAKE_RULES_OVERRIDE_CXX ${CMAKE_CURRENT_SOURCE_DIR}/laf/cmake/cxx_flag_overrides.cmake)
 
 # Aseprite project
 project(aseprite C CXX)
@@ -105,6 +102,14 @@ set(MODS_UPDATE_URL "" CACHE STRING "MODS: private update-check endpoint (see do
 # MODS: seam S25 -- appended to the window title after the version, to mark
 # builds that must not leave the people they were built for.
 set(MODS_TITLE_SUFFIX "" CACHE STRING "MODS: text appended to the window title")
+
+if(MSVC)
+  if(ENABLE_CCACHE)
+    set(CMAKE_MSVC_DEBUG_INFORMATION_FORMAT "$<$<CONFIG:Debug,RelWithDebInfo>:Embedded>")
+  else()
+    set(CMAKE_MSVC_DEBUG_INFORMATION_FORMAT "$<$<CONFIG:Debug,RelWithDebInfo>:ProgramDatabase>")
+  endif()
+endif()
 
 if(ENABLE_SENTRY)
   set(SENTRY_DIR "" CACHE STRING "Sentry native location")
