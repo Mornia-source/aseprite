@@ -156,6 +156,39 @@ bool is_our_launcher(const std::string& bytes)
   return bytes.find(kLauncherMarker) != std::string::npos;
 }
 
+// True when a Steam client is running right now. Steam records its process id
+// in the registry but leaves it there after a crash, so check the process too.
+bool steam_is_running()
+{
+  DWORD pid = 0;
+  DWORD size = sizeof(pid);
+  if (RegGetValueW(HKEY_CURRENT_USER,
+                   L"Software\\Valve\\Steam\\ActiveProcess",
+                   L"pid",
+                   RRF_RT_REG_DWORD,
+                   nullptr,
+                   &pid,
+                   &size) != ERROR_SUCCESS ||
+      pid == 0)
+    return false;
+
+  HANDLE proc = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
+  if (!proc)
+    return false;
+  wchar_t image[MAX_PATH * 2];
+  DWORD len = MAX_PATH * 2;
+  DWORD code = 0;
+  bool running = GetExitCodeProcess(proc, &code) && code == STILL_ACTIVE &&
+                 QueryFullProcessImageNameW(proc, 0, image, &len);
+  CloseHandle(proc);
+  if (!running)
+    return false;
+
+  const std::wstring path(image, len);
+  const size_t slash = path.find_last_of(L'\\');
+  return _wcsicmp(path.c_str() + (slash == std::wstring::npos ? 0 : slash + 1), L"steam.exe") == 0;
+}
+
 const wchar_t* skip_argv0(const wchar_t* p)
 {
   if (*p == L'"') {
@@ -231,7 +264,13 @@ bool steam_relaunch_if_needed()
       return false;
   }
 
-  // Ask Steam to run it (starts Steam first if needed).
+  // Only hand over to a Steam that is already open: never start Steam just to
+  // open the editor. The stub above stays in place either way, so "Play" in
+  // Steam still runs this build later.
+  if (!steam_is_running())
+    return false;
+
+  // Ask Steam to run it.
   std::wstring cmd = L"\"" + steamExe + L"\" -applaunch " + kSteamAppId;
   const wchar_t* args = skip_argv0(GetCommandLineW());
   if (*args) {

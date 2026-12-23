@@ -1804,11 +1804,13 @@ Steam 只看它启动的那个进程（及子进程）活着多久来计时。�
    的 `AsepriteModsLauncher-stub` 字符串区分官方 exe 和旧版启动器），并把本 exe 的路径写进
    `aseprite-mods.txt`（每次对比、不同才重写，所以文件夹挪了也会自愈；Steam 更新/验证文件还原
    官方 exe 后下次启动也会自动重新替换）。任一步写失败（无权限、文件被占用）→ 正常运行。
-4. 执行 `steam.exe -applaunch 431730 <原命令行参数>` 然后立刻退出；Steam 启动启动器，启动器带着
-   `ASEPRITE_MODS_STEAM=1` 启动魔改版并等它退出。双击文件打开同样走这条路，文件路径作为参数传递。
-   Steam 没在运行会先被拉起，第一次会慢几秒。
+4. **只有 Steam 客户端已经在运行时**才执行 `steam.exe -applaunch 431730 <原命令行参数>` 并立刻退出；
+   Steam 启动启动器，启动器带着 `ASEPRITE_MODS_STEAM=1` 启动魔改版并等它退出。双击文件打开走同一
+   条路。Steam 没开则直接正常启动，不会把 Steam 拉起来（第 3 步的替换照做，之后在 Steam 里点
+   「开始」仍然是魔改版）。是否在运行：`HKCU\Software\Valve\Steam\ActiveProcess\pid` 非 0、进程
+   存活且映像名是 `steam.exe`（Steam 崩溃后 pid 会残留，所以要核对进程）。
 
-代价/限制：每次启动多一次 Steam 往返；没有 Steam 版（本机验证环境即如此）完全不受影响。
+代价/限制：Steam 开着时每次启动多一次 Steam 往返；没有 Steam 版（本机验证环境即如此）完全不受影响。
 未在装有 Steam 版的机器上端到端验证；解析和替换逻辑按上述步骤实现，`install-steam-launcher.cmd`
 仍可手动使用。
 

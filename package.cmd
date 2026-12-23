@@ -154,8 +154,9 @@ rem ============================================================================
 >>"%~1" echo   rights; run it again after moving this folder.
 >>"%~1" echo * Steam: if the Steam copy of Aseprite is installed, every start of this
 >>"%~1" echo   build swaps Steam's Aseprite.exe for a small launcher ^(the official
->>"%~1" echo   one is kept as Aseprite.exe.orig^) and starts itself through Steam, so
->>"%~1" echo   Steam counts the play time. Opening a file does the same. To turn it
+>>"%~1" echo   one is kept as Aseprite.exe.orig^). If Steam is running, the build then
+>>"%~1" echo   starts itself through Steam so the play time is counted; if not, it
+>>"%~1" echo   just opens and Steam is not started. To turn it
 >>"%~1" echo   off, create an empty file named no-steam.txt next to aseprite.exe and
 >>"%~1" echo   run install-steam-launcher.cmd /undo. If the saved location is lost,
 >>"%~1" echo   the launcher asks you to pick aseprite.exe again.
