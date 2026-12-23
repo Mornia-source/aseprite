@@ -106,6 +106,9 @@ echo [pkg] folder   : !STAGE!
 echo [pkg] zip      : !ZIP!
 for %%f in ("!ZIP!") do echo [pkg] size     : %%~zf bytes
 echo [pkg] manifest : !MANIFEST!
+
+rem Only now that the new package is complete, drop the older ones.
+powershell -NoProfile -ExecutionPolicy Bypass -File "%REPO%\tools\clean_dist.ps1" -Dist "%DIST%" -Keep "!NAME!"
 exit /b 0
 
 rem ============================================================================

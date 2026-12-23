@@ -1814,3 +1814,9 @@ Steam 只看它启动的那个进程（及子进程）活着多久来计时。�
 未在装有 Steam 版的机器上端到端验证；解析和替换逻辑按上述步骤实现，`install-steam-launcher.cmd`
 仍可手动使用。
 
+## 43. 打包时清理旧版
+
+`package.cmd` 在新包（文件夹、zip、清单）全部生成后调用 `tools/clean_dist.ps1`，删掉 `dist\` 里其它
+`Aseprite-mods-*-win64` 文件夹 / zip / json。打包失败时不删。旧文件夹里有 `aseprite.ini`（放了便携
+设置）或里面的程序正在运行时保留该文件夹。
+
